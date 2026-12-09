@@ -1,114 +1,17 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CIS6501 E-Approval System</title>
-<style>
-body{font-family:Arial;background:#f1f5f9;margin:0;color:#1e293b}
-header{background:#17365d;color:white;padding:25px;text-align:center}
-main{max-width:850px;margin:30px auto;padding:20px}
-.card{background:white;padding:22px;margin-bottom:20px;border-radius:12px;box-shadow:0 2px 8px #0001}
-input,button{padding:12px;margin:6px 0;border-radius:6px;border:1px solid #cbd5e1}
-input{width:95%}
-button{background:#17365d;color:white;cursor:pointer;border:0}
-button:hover{background:#24558a}
-.stage{padding:12px;background:#f1f5f9;margin:8px 0;border-radius:6px}
-small{color:#64748b}
-</style>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Approval Demonstrator</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header>
-<h1>Sequential E-Approval System</h1>
-<p>CIS6501 Advanced Information Systems Project | T3 2026</p>
-</header>
-<main>
-<div class="card">
-<h2>Create Approval Request</h2>
-<input id="title" placeholder="Document / Request title">
-<input id="reviewers" placeholder="Reviewer names, separated by commas">
-<button onclick="createRequest()">Create Request</button>
-<p id="message"></p>
-</div>
-<div class="card">
-<h2>Approval Workflow</h2>
-<div id="workflow">No approval request created yet.</div>
-</div>
-<div class="card">
-<h2>Approval Certificate</h2>
-<button onclick="certificate()">Print Certificate</button>
-<p><small>Demonstration certificate based on recorded browser data.</small></p>
-</div>
-</main>
-<script>
-let request = JSON.parse(localStorage.getItem("approval")) || null;
-
-function save(){
- localStorage.setItem("approval",JSON.stringify(request));
- show();
-}
-
-function createRequest(){
- const title=document.getElementById("title").value.trim();
- const names=document.getElementById("reviewers").value
- .split(",").map(x=>x.trim()).filter(Boolean);
- if(!title || names.length===0){
-  document.getElementById("message").innerText="Enter a title and at least one reviewer.";
-  return;
- }
- request={title,reviewers:names,stage:0,events:[]};
- document.getElementById("message").innerText="Demo request created.";
- save();
-}
-
-function decide(action){
- if(!request || request.stage>=request.reviewers.length)return;
- const reviewer=request.reviewers[request.stage];
- request.events.push({
-  reviewer:reviewer,
-  decision:action,
-  time:new Date().toLocaleString()
- });
- if(action==="Approved") request.stage++;
- else request.stage=request.reviewers.length;
- save();
-}
-
-function show(){
- const box=document.getElementById("workflow");
- if(!request){box.innerText="No approval request created yet.";return;}
- let html="<h3>"+request.title+"</h3>";
- request.reviewers.forEach((name,i)=>{
-  let event=request.events[i];
-  let status=event?event.decision:(i===request.stage?"Active":"Pending");
-  html+="<div class='stage'><b>"+name+"</b> — "+status;
-  if(i===request.stage && !event){
-   html+="<br><button onclick='decide(\"Approved\")'>Approve</button> ";
-   html+="<button onclick='decide(\"Declined\")'>Decline</button>";
-  }
-  if(event)html+="<br><small>"+event.time+"</small>";
-  html+="</div>";
- });
- if(request.events.some(e=>e.decision==="Declined"))
-  html+="<b>Request declined.</b>";
- else if(request.stage===request.reviewers.length)
-  html+="<b>All reviewers approved the request.</b>";
- box.innerHTML=html;
-}
-
-function certificate(){
- if(!request){alert("Create a request first.");return;}
- let content="<h1>Approval Record</h1><h3>"+request.title+"</h3>";
- request.events.forEach(e=>{
-  content+="<p>"+e.reviewer+" — "+e.decision+" — "+e.time+"</p>";
- });
- let w=window.open("","","width=700,height=700");
- w.document.write(content);
- w.document.close();
- w.print();
-}
-show();
-</script>
-</body>
-</html>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">✓</span> E-Approval <small>DEMONSTRATOR</small></a><nav><a class="active" href="index.html">Dashboard</a><a href="new-request.html">New request</a><a href="outbox.html">Email outbox</a></nav></header>
+<main class="container">
+  <section class="hero"><div><p class="eyebrow">CIS6501 · FEASIBILITY PROTOTYPE</p><h1>Approval workflows,<br><em>made clearer.</em></h1><p class="hero-copy">A simple demonstrator for sequential HDR approval requests, shared-stage reviewers and an auditable decision history.</p><a class="btn btn-primary" href="new-request.html">＋ Create a request</a></div><div class="hero-art"><div class="art-card"><span class="art-icon">✓</span><strong>Approval in progress</strong><div class="progress"><i></i></div><div class="art-meta"><span>Stage 1 of 3</span><b>Active</b></div><div class="mini-people"><span>AS</span><span>BD</span><span>CR</span></div></div></div></section>
+  <section class="stats"><article class="stat"><span>Total requests</span><strong id="totalCount">0</strong><small>Created in this browser</small></article><article class="stat"><span>In progress</span><strong id="progressCount">0</strong><small>Awaiting a decision</small></article><article class="stat"><span>Completed</span><strong id="completedCount">0</strong><small>All stages decided</small></article></section>
+  <section class="section-head"><div><p class="eyebrow">WORKSPACE</p><h2>Recent requests</h2></div><a class="text-link" href="new-request.html">＋ New request</a></section>
+  <div id="requestList" class="request-list"></div>
+  <div class="notice"><span>ⓘ</span><div><strong>Prototype limitation</strong><p>This is a browser-based feasibility demonstrator. It does not send real emails, verify legal identity or provide legally certified electronic signatures. Data is stored in this browser only.</p></div></div>
+</main><footer>Team 3 · CIS6501 Advanced Information Systems Project <span>Demonstrator only</span></footer>
+<script src="app.js"></script><script>renderDashboard();</script>
+</body></html>
